@@ -1,0 +1,12 @@
+# Methodology
+- **Prediction point:** at discharge. The data has no timestamps, so availability of each field at that moment is an assumption.
+- **Target:** `<30` = 1; `>30` and `NO` = 0.
+- **Cohort:** encounters ending in death or hospice (discharge IDs 11, 13, 14, 19, 20, 21) are removed.
+- **Excluded features:** identifiers, target, race, gender, age (kept for audit) and weight (to be confirmed by the missingness report).
+- **Diagnoses:** ICD-9 codes grouped into broad families.
+- **Split:** grouped by patient into test (20%), then validation (20% of the rest) and train. A temporal split is not possible.
+- **Selection:** best validation PR-AUC. Threshold = best validation F1. The test set is used only for final reporting.
+- **Imbalance:** no resampling. The threshold handles it in the main models; class weights are used in the mitigation experiment.
+- **Fairness:** recall, FPR, precision, selection rate and calibration-in-the-large per group. Gaps ignore groups smaller than `min_group_size`. Intervals are for recall only.
+- **Mitigation:** ExponentiatedGradient with Equalized Odds, compared with a balanced logistic regression. It is randomised; a fixed seed is used.
+- **Explanations:** SHAP on transformed features, raw model scale. Not causal.

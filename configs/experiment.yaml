@@ -1,0 +1,20 @@
+seed: 42
+raw_path: data/raw/diabetic_data.csv
+artifact_dir: artifacts
+report_dir: reports
+target_column: readmitted
+positive_value: "<30"
+id_columns: [encounter_id, patient_nbr]
+group_column: patient_nbr
+sensitive_columns: [race, gender, age]
+use_sensitive_as_features: false
+# Dead or discharged to hospice: these patients cannot count as normal readmissions
+excluded_discharge_ids: [11, 13, 14, 19, 20, 21]
+numeric_columns: [time_in_hospital, num_lab_procedures, num_procedures, num_medications,
+  number_outpatient, number_emergency, number_inpatient, number_diagnoses]
+drop_columns: [weight]
+test_size: 0.2
+validation_size: 0.2
+min_group_size: 100
+bootstrap_samples: 300
+shap_sample: 500
