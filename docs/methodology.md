@@ -9,4 +9,5 @@
 - **Imbalance:** no resampling. The threshold handles it in the main models; class weights are used in the mitigation experiment.
 - **Fairness:** recall, FPR, precision, selection rate and calibration-in-the-large per group. Gaps ignore groups smaller than `min_group_size`. Intervals are for recall only.
 - **Mitigation:** ExponentiatedGradient with Equalized Odds, compared with a balanced logistic regression. It is randomised; a fixed seed is used.
+- **Robustness:** 5-fold patient-grouped cross-validation of gradient boosting with three feature sets; patient-level bootstrap (1000 samples) for recall, FPR and precision; calibration by group. Outputs are in `reports/robustness/`.
 - **Explanations:** SHAP on transformed features, raw model scale. Not causal.

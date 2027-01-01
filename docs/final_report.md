@@ -71,7 +71,7 @@ How to read this:
 - Recall for African American and Caucasian patients is very close.
 - Recall for women is about 6 points higher than for men.
 - The large race gap comes from the "Missing" race group compared with Hispanic patients. Both have few readmissions.
-- The large age gap compares ages 10-20 (only 9 readmissions) with ages 20-30. It is too uncertain for a strong conclusion.
+- The single-split age gap uses a group with only 9 readmissions. See the cross-validated results below for a more reliable age comparison.
 - The [0-10) group is too small (29 encounters) and is left out of the gaps.
 
 ## Mitigation experiment
@@ -87,6 +87,43 @@ Logistic regression with an Equalized Odds constraint was compared with a class-
 | age | mitigated | 0.401 | 0.141 | 0.693 | 0.262 | 0.050 |
 
 The gaps became smaller for all three attributes. The cost differs: for race, recall and precision fell; for gender, recall rose but specificity and precision fell; for age, recall fell a lot. These are results from one split and one seed. The mitigation was applied to logistic regression, not to the selected model. PR-AUC is not compared here because the mitigated predictor is randomised.
+
+## Robustness: cross-validation and feature ablation
+The selected model type (gradient boosting) was tested with 5-fold patient-grouped cross-validation on all 99,343 encounters, with three feature sets. Each threshold was chosen inside the training part of its fold.
+
+| Features | PR-AUC | ROC-AUC | Recall | Precision |
+|---|---|---|---|---|
+| All | 0.228 ± 0.005 | 0.672 ± 0.002 | 0.408 ± 0.031 | 0.218 ± 0.008 |
+| No payer code | 0.225 ± 0.004 | 0.670 ± 0.001 | 0.393 ± 0.021 | 0.218 ± 0.004 |
+| No payer code, no discharge disposition | 0.204 ± 0.004 | 0.643 ± 0.005 | 0.435 ± 0.032 | 0.189 ± 0.007 |
+
+Values are mean ± standard deviation over folds.
+
+- Removing payer code changed very little.
+- Removing discharge disposition as well lowered PR-AUC in all five folds, so the model depends on it.
+- Recall differs partly because each model has its own threshold.
+- Cross-validated recall (0.41) is lower than on the single test split (0.47). The single split gave a hopeful picture of recall.
+
+### Fairness with 95% intervals (all features)
+Gaps compare groups with at least 100 readmissions and leave out the "Missing" label.
+
+| Attribute | Recall gap | FPR gap | Precision gap |
+|---|---|---|---|
+| Race (4 groups) | 0.12 (0.04 to 0.25) | 0.05 (0.03 to 0.08) | 0.04 (0.01 to 0.12) |
+| Gender | 0.03 (0.00 to 0.05) | 0.02 (0.01 to 0.03) | 0.00 (0.00 to 0.02) |
+| Age (8 groups) | 0.31 (0.17 to 0.43) | 0.07 (0.06 to 0.09) | 0.20 (0.12 to 0.28) |
+
+- The age gap is the clearest one. Recall is 0.63 (0.49 to 0.72) for ages 20-30 and 0.32 (0.26 to 0.38) for ages 90-100.
+- The gender recall gap is smaller here (0.03) than on the single split (0.06).
+- African American recall is 0.43 (0.41 to 0.46) and Caucasian recall is 0.40 (0.39 to 0.42).
+- Removing the two features did not remove the age gap.
+
+A gap is never below zero, and the largest-minus-smallest measure tends to be too high with many groups. So an interval above zero is not by itself a significance test. The bootstrap resamples patients but does not retrain the model.
+
+### Calibration by group
+Predicted and observed risk are close for most large groups (error about 0.01 or less). It is worse for ages 20-30 (predicted 12.5%, observed 14.3%, error 0.035) and for Hispanic patients (error 0.024).
+
+![Calibration by group](../reports/robustness/calibration_all_features.png)
 
 ## Explainability
 | feature | mean_abs_shap |
@@ -111,11 +148,11 @@ The project has a FastAPI service, a Streamlit dashboard and automated tests. Th
 - Old US data. Results do not apply to Pakistani patients.
 - The data has no timestamps. Discharge disposition and payer code may not be known, or may reflect hospital processes, at the prediction point.
 - payer_code appears among important features. It may act as a proxy for income or access to care.
-- Small groups give unstable estimates. Confidence intervals are given for recall only.
-- Hyperparameters were fixed, not searched. There was one split and no cross-validation.
+- Small groups give unstable estimates.
+- Hyperparameters were fixed, not searched. The main model comparison and mitigation use one split. Cross-validation covers only gradient boosting.
 
 ## Future work
-Cross-validation, a run without payer code and discharge disposition, intervals for all fairness metrics, and mitigation on the boosting model.
+Mitigation on the boosting model inside cross-validation, a hyperparameter search, and testing on data from another health system.
 
 ## References
 1. Clore, J., Cios, K., DeShazo, J., & Strack, B. (2014). Diabetes 130-US Hospitals for Years 1999-2008. UCI Machine Learning Repository.

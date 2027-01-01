@@ -7,7 +7,7 @@ from tests import synthetic
 @pytest.fixture(scope="session")
 def cfg():
     c = load_config()
-    c.update(bootstrap_samples=50, shap_sample=50, min_group_size=30)
+    c.update(bootstrap_samples=200, shap_sample=50, min_group_size=30, min_group_positives=20)
     return c
 
 @pytest.fixture(scope="session")

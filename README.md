@@ -11,6 +11,7 @@ Predicts whether a diabetes patient will return to hospital within **30 days** o
 - Fairness audit by race, gender and age (Fairlearn)
 - Bias mitigation experiment (Equalized Odds)
 - Explanations with SHAP
+- 5-fold cross-validation, feature ablation, bootstrap intervals and calibration by group
 - FastAPI service, Streamlit dashboard, automated tests
 
 ## Results (test set, 19,802 encounters)
@@ -24,10 +25,22 @@ Predicts whether a diabetes patient will return to hospital within **30 days** o
 
 The model was chosen on validation data. Performance is **modest**: about 4 of every 5 warnings are false alarms.
 
-**Fairness:** recall is similar for African American (0.475) and Caucasian (0.466) patients, and higher for women (0.492) than men (0.433). Large race and age gaps involve small groups, so they are uncertain.
+**Fairness (this split):** recall is similar for African American (0.475) and Caucasian (0.466) patients, and higher for women (0.492) than men (0.433). See the cross-validated results below for more reliable group comparisons.
 
 ![Precision-recall curve](reports/figures/pr_curve.png)
 ![SHAP summary](reports/figures/shap_beeswarm.png)
+
+## Robustness (5-fold patient-grouped cross-validation, gradient boosting)
+
+| Features | PR-AUC | ROC-AUC | Recall | Precision |
+|---|---|---|---|---|
+| All | 0.228 ± 0.005 | 0.672 | 0.408 | 0.218 |
+| No payer code | 0.225 ± 0.004 | 0.670 | 0.393 | 0.218 |
+| No payer code, no discharge disposition | 0.204 ± 0.004 | 0.643 | 0.435 | 0.189 |
+
+The model depends on discharge disposition, but much less on payer code. The clearest fairness gap is by **age**: recall is 0.63 for ages 20-30 and 0.32 for ages 90-100.
+
+![Calibration by group](reports/robustness/calibration_all_features.png)
 
 ## How to run
 Needs Python 3.13 (the version used for testing).
@@ -38,6 +51,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m src.data.download      # or copy diabetic_data.csv into data/raw/
 python -m src.models.train       # took about 5 minutes on 2 CPU cores
+python -m src.models.robustness  # cross-validation and ablation, about 3 minutes
 pytest                           # tests use synthetic data
 uvicorn src.api.main:app         # API docs: http://127.0.0.1:8000/docs
 python -m streamlit run src/dashboard/app.py
@@ -57,7 +71,7 @@ reports/   results and figures
 ## Limitations
 - US data from 1999-2008. It does not represent Pakistani patients.
 - No timestamps, so some fields (discharge type, payer code) may not be known at prediction time.
-- One data split, fixed hyperparameters, no cross-validation.
+- Fixed hyperparameters. The four-model comparison and mitigation use one data split.
 
 See [methodology](docs/methodology.md), [model card](docs/model_card.md), [data card](docs/data_card.md) and [final report](docs/final_report.md).
 
